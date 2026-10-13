@@ -1,0 +1,15 @@
+# Parâmetros do nó aruco_detector.
+# Os launch files sobrescrevem use_depth conforme a câmera.
+aruco_detector:
+  ros__parameters:
+    dictionary: "DICT_4X4_50"     # 4x4 = bits maiores => detecta de mais longe
+    marker_length: 0.15           # lado do quadrado PRETO em metros (MEÇA a impressão!)
+    marker_lengths: ""            # tamanhos por ID, ex.: "0:0.40, 1:0.10"
+    allowed_ids: ""               # "" = todos; ex.: "0,1"
+    target_id: -1                 # -1 = marcador mais próximo
+    corner_refinement: "subpix"   # none | subpix | contour
+    publish_tf: true
+    use_depth: false
+    depth_max_age_s: 0.15
+    max_ambiguity_warn: 1.5
+    max_reproj_error_px: 3.0     # pose com erro maior é descartada

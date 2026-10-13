@@ -1,0 +1,8 @@
+# gerados pelo colcon build (cada máquina gera os seus)
+build/
+install/
+log/
+__pycache__/
+.pytest_cache/
+# imagens de calibração e resultados ficam fora do git (ou mova para um repositório de dados)
+calib_imgs/

@@ -1,0 +1,26 @@
+# Parâmetros do nó color_base_detector.
+# Ajuste ao vivo:  ros2 run rqt_reconfigure rqt_reconfigure
+# Salve:           ros2 param dump /color_base_detector > config/color_base_meu.yaml
+#
+# Exemplo abaixo: base VERMELHA e aproximadamente circular.
+# Vermelho "dá a volta" no H do OpenCV (0..179): h_min > h_max => faixa 170..179 U 0..10.
+color_base_detector:
+  ros__parameters:
+    h_min: 170
+    h_max: 10
+    s_min: 120
+    s_max: 255
+    v_min: 70
+    v_max: 255
+    blur_ksize: 5
+    open_ksize: 5
+    close_ksize: 11
+    min_area_px: 800
+    min_circularity: 0.6      # 0 desliga; círculo ~1.0, quadrado ~0.785
+    max_circularity: 1.2
+    min_solidity: 0.85
+    vertices: 0               # 0 = qualquer forma; 4 = só quadriláteros
+    approx_eps: 0.03
+    real_diameter_m: 0.0      # diâmetro real da base (habilita distância monocular)
+    use_depth: false
+    depth_max_age_s: 0.15

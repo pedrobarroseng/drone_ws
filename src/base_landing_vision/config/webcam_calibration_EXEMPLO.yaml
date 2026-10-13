@@ -1,0 +1,25 @@
+# !!! ARQUIVO DE EXEMPLO — NÃO É A CALIBRAÇÃO DA SUA WEBCAM !!!
+# Valores típicos de uma webcam 640x480 com ~60° de FOV horizontal.
+# Serve só para o pipeline rodar antes da calibração; as distâncias terão erro.
+# Gere o seu com:  ros2 run base_landing_vision calibrate_camera ...
+#            ou:  ros2 run camera_calibration cameracalibrator ...
+image_width: 640
+image_height: 480
+camera_name: webcam
+camera_matrix:
+  rows: 3
+  cols: 3
+  data: [554.0, 0.0, 320.0, 0.0, 554.0, 240.0, 0.0, 0.0, 1.0]
+distortion_model: plumb_bob
+distortion_coefficients:
+  rows: 1
+  cols: 5
+  data: [0.0, 0.0, 0.0, 0.0, 0.0]
+rectification_matrix:
+  rows: 3
+  cols: 3
+  data: [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]
+projection_matrix:
+  rows: 3
+  cols: 4
+  data: [554.0, 0.0, 320.0, 0.0, 0.0, 554.0, 240.0, 0.0, 0.0, 0.0, 1.0, 0.0]

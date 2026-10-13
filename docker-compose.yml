@@ -1,0 +1,40 @@
+# Descreve COMO rodar o contêiner (o Dockerfile descreve como CONSTRUIR a imagem).
+#
+#   docker compose build          # constrói a imagem (só na 1ª vez ou se mudar o Dockerfile)
+#   docker compose up -d          # liga o contêiner em segundo plano
+#   docker compose exec ros bash  # abre um terminal dentro dele (pode abrir vários)
+#   docker compose down           # desliga
+services:
+  ros:
+    build:
+      context: ./docker
+      args:
+        USER_UID: "1000"   # troque se `id -u` no seu Ubuntu não der 1000
+        USER_GID: "1000"   # troque se `id -g` não der 1000
+    image: drone_vision:humble
+    container_name: drone_vision
+
+    # Rede do PC compartilhada: nós ROS dentro e fora do contêiner se enxergam.
+    network_mode: host
+    # Memória compartilhada: o DDS do ROS 2 usa para trocar imagens rápido.
+    ipc: host
+
+    # Janelas gráficas (RViz, rqt, turtlesim) aparecem na sua tela.
+    environment:
+      - DISPLAY=${DISPLAY}
+      - QT_X11_NO_MITSHM=1
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+      # A pasta do workspace no SEU PC aparece dentro do contêiner.
+      # Editou um arquivo no VS Code do Ubuntu? O contêiner vê na hora.
+      - ./:/home/ros/ros2_ws
+
+    # Webcam. Confira o número com `v4l2-ctl --list-devices` no Ubuntu.
+    # Se o dispositivo não existir, o contêiner não sobe: ajuste ou comente.
+    devices:
+      - /dev/video0:/dev/video0
+    group_add:
+      - video
+
+    stdin_open: true
+    tty: true
