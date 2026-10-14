@@ -1,0 +1,24 @@
+# RMS de reprojecao = 1.4970 px, 22 imagens, tabuleiro 9x6 cantos, casa 0.0245 m
+image_width: 640
+image_height: 480
+camera_name: webcam
+camera_matrix:
+  rows: 3
+  cols: 3
+  data: [604.1290332989722, 0.0, 304.4453517349482, 0.0, 605.445139727101, 238.36180925606257,
+    0.0, 0.0, 1.0]
+distortion_model: plumb_bob
+distortion_coefficients:
+  rows: 1
+  cols: 5
+  data: [0.020727568548036385, -0.7585032226218688, -0.0006468478389041905, -0.0032923967006541852,
+    2.2051943158383827]
+rectification_matrix:
+  rows: 3
+  cols: 3
+  data: [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]
+projection_matrix:
+  rows: 3
+  cols: 4
+  data: [604.1290332989722, 0.0, 304.4453517349482, 0.0, 0.0, 605.445139727101, 238.36180925606257,
+    0.0, 0.0, 0.0, 1.0, 0.0]
