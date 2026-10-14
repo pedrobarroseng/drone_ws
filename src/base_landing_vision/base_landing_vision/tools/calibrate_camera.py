@@ -45,16 +45,38 @@ def board_points(cols, rows, square):
     return objp
 
 
+def subpix_window(corners, cols, rows):
+    """Meia-largura da janela de refinamento subpixel, ADAPTADA ao tabuleiro.
+
+    O cornerSubPix procura o canto exato numa janela em volta da estimativa.
+    Se a janela for maior que o espaço entre dois cantos vizinhos, ele pode
+    "puxar" o canto para o vizinho. Com o tabuleiro inclinado, as linhas de
+    cantos ficam muito próximas (8–10 px), e uma janela fixa de ±11 px
+    estragava justamente essas fotos (bug encontrado nas fotos de 13/10:
+    RMS 1,43 px com janela fixa, 0,17 px com janela adaptada).
+    Regra usada: 40% da menor distância entre cantos vizinhos, entre 2 e 11 px.
+    """
+    P = corners.reshape(rows, cols, 2)
+    d_rows = np.linalg.norm(np.diff(P, axis=0), axis=2).min()
+    d_cols = np.linalg.norm(np.diff(P, axis=1), axis=2).min()
+    return int(np.clip(0.4 * min(d_rows, d_cols), 2, 11))
+
+
 def find_corners(gray, cols, rows):
     flags = cv2.CALIB_CB_ADAPTIVE_THRESH + cv2.CALIB_CB_NORMALIZE_IMAGE + cv2.CALIB_CB_FAST_CHECK
     ok, corners = cv2.findChessboardCorners(gray, (cols, rows), flags)
     if ok:
-        corners = cv2.cornerSubPix(gray, corners, (11, 11), (-1, -1), CRITERIA)
+        w = subpix_window(corners, cols, rows)
+        corners = cv2.cornerSubPix(gray, corners, (w, w), (-1, -1), CRITERIA)
     return ok, corners
 
 
-def calibrate(obj_list, img_list, size):
-    rms, K, D, rvecs, tvecs = cv2.calibrateCamera(obj_list, img_list, size, None, None)
+def calibrate(obj_list, img_list, size, use_k3=False):
+    # k3 (3º termo da distorção radial) só ajuda em lentes grande-angulares.
+    # Numa webcam comum ele tende a "inventar" valores grandes (sobreajuste),
+    # então por padrão fica travado em zero.
+    flags = 0 if use_k3 else cv2.CALIB_FIX_K3
+    rms, K, D, rvecs, tvecs = cv2.calibrateCamera(obj_list, img_list, size, None, None, flags=flags)
     per_view = []
     for o, i, r, t in zip(obj_list, img_list, rvecs, tvecs):
         proj, _ = cv2.projectPoints(o, r, t, K, D)
@@ -79,6 +101,10 @@ def report(rms, K, D, per_view, size):
 
 def run_live(a):
     cap = cv2.VideoCapture(int(a.camera) if str(a.camera).isdigit() else a.camera)
+    if not cap.isOpened():
+        print("ERRO: não consegui abrir a câmera. Ela pode estar sendo usada por outro programa\n"
+              "(ex.: o webcam_node). Feche-o e confira com:  fuser -v /dev/video0")
+        return None
     cap.set(cv2.CAP_PROP_FRAME_WIDTH, a.width)
     cap.set(cv2.CAP_PROP_FRAME_HEIGHT, a.height)
     objp = board_points(a.cols, a.rows, a.square)
@@ -99,11 +125,15 @@ def run_live(a):
                     (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0) if found else (0, 0, 255), 2)
         cv2.imshow("calibracao", vis)
         k = cv2.waitKey(1) & 0xFF
+        if k in (ord("C"), ord("Q")):          # aceita Caps Lock ligado
+            k = k + 32
         if k == ord(" ") and found:
             obj_list.append(objp); img_list.append(corners)
             cv2.imwrite(os.path.join(a.save_dir, f"calib_{len(img_list):03d}.png"), frame)
-        elif k == ord("c") and len(img_list) >= 8:
-            break
+        elif k == ord("c"):
+            if len(img_list) >= 8:
+                break
+            print(f"Só {len(img_list)} fotos salvas: são necessárias pelo menos 8 (ideal 20+).")
         elif k == ord("q"):
             cap.release(); cv2.destroyAllWindows()
             return None
@@ -140,13 +170,14 @@ def main():
     ap.add_argument("--save-dir", default="calib_imgs")
     ap.add_argument("--out", default="webcam_calibration.yaml")
     ap.add_argument("--name", default="webcam")
+    ap.add_argument("--k3", action="store_true", help="estima também k3 (só para lentes grande-angulares)")
     a = ap.parse_args()
 
     res = run_folder(a) if a.images else run_live(a)
     if not res or len(res[1]) < 8:
         print("Imagens insuficientes (mínimo 8, ideal 20+)."); return
     obj_list, img_list, size = res
-    rms, K, D, per_view = calibrate(obj_list, img_list, size)
+    rms, K, D, per_view = calibrate(obj_list, img_list, size, use_k3=a.k3)
     report(rms, K, D, per_view, size)
     save_calibration(a.out, size[0], size[1], K, D, a.name,
                      [f"RMS de reprojecao = {rms:.4f} px, {len(img_list)} imagens, "

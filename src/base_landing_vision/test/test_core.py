@@ -151,3 +151,14 @@ def test_reproj_error_gate():
     img, _ = syn.render_marker(5, 0.15, syn.facing_camera_rvec(20, 0), [0, 0, 1.0])
     det = make_detector(max_reproj_error_px=1e-9).process(img)[0]
     assert det.pose is None
+
+
+def test_subpix_window_adapts_to_tilted_board():
+    """Bug de 13/10: janela fixa de 11 px estragava fotos com o tabuleiro inclinado."""
+    from base_landing_vision.tools.calibrate_camera import subpix_window
+    cols, rows = 9, 6
+    xs, ys = np.meshgrid(np.arange(cols) * 30.0, np.arange(rows) * 30.0)
+    frontal = np.stack([xs, ys], -1).reshape(-1, 1, 2).astype(np.float32)
+    tilted = frontal.copy(); tilted[:, 0, 1] *= 0.3     # linhas a 9 px umas das outras
+    assert subpix_window(frontal, cols, rows) == 11
+    assert subpix_window(tilted, cols, rows) <= 4
